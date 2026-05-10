@@ -139,10 +139,6 @@ bool load_model(const std::string &path, Config &cfg, TransformerWeigths& w){
 
 }   
 
-// ============================================================
-// 6) RUNTIME STATE ALLOCATION
-// ============================================================
-// Allocate all working buffers once.
 void allocate_run_state(const Config& cfg, RunState& s) {
     int kv_dim = (cfg.dim / cfg.n_heads) * cfg.n_kv_heads;
 
@@ -437,44 +433,6 @@ float* forward(const Config& cfg, const TransformerWeigths& w,
 }
 
 
-// int main() {
-//     Config cfg{};
-//     TransformerWeigths w;
-
-//     if (!load_model("models/stories110M.bin", cfg, w))  return 1;
-
-//     Tokenizer tok;
-//     if (!load_tokenizer("models/tokenizer.bin", tok, cfg.vocab_size)) return 1;
-
-//     // // quick test
-//     // std::vector<int> tokens;
-//     // encode(tok, "Once upon a time", true, false, tokens);
-//     // std::cout << "Encoded tokens: ";
-//     // for (int id : tokens) std::cout << id << " ";
-//     // std::cout << "\n";
-
-//         RunState s;
-//     allocate_run_state(cfg, s);
-
-//     // encode prompt
-//     std::vector<int> tokens;
-//     encode(tok, "", true, false, tokens);
-
-//     // run forward pass for each prompt token
-//     float* logits = nullptr;
-//     for (int pos = 0; pos < (int)tokens.size(); pos++) {
-//         logits = forward(cfg, w, s, tokens[pos], pos);
-//     }
-
-//     // print top predicted next token
-//     int next = std::max_element(logits, logits + cfg.vocab_size) - logits;
-//     std::cout << "Next token id: " << next << "\n";
-//     std::cout << "Next token: " << decode(tok, tokens.back(), next) << "\n";
-
-
-//     return 0;
-// }
-
 int main() {
     Config cfg{};
     TransformerWeigths w;
@@ -486,10 +444,8 @@ int main() {
     RunState s;
     allocate_run_state(cfg, s);
 
-    // ---- settings ----
     std::string prompt = "once upon a time";
     int   steps          = 100;   // how many tokens to generate
-    // ------------------
 
     // encode prompt
     std::vector<int> tokens;
@@ -502,10 +458,6 @@ int main() {
     int prev_token = 1; // BOS
     int next       = -1;
     int pos        = 0;
-
-    // phase 1: process prompt tokens (prefill)
-    // we run forward on each prompt token but don't print them
-    // (we already printed the prompt above)
     float* logits = nullptr;
     while (pos < (int)tokens.size()) {
         logits     = forward(cfg, w, s, tokens[pos], pos);
@@ -513,8 +465,6 @@ int main() {
         pos++;
     }
 
-    // phase 2: generation loop
-    // greedily pick the highest logit token each time
     for (int step = 0; step < steps; step++) {
 
         // pick next token (greedy = argmax)
